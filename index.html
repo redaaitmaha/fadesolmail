@@ -20,7 +20,7 @@ button,.btns a{background:#027547;color:#fff;border:0;border-radius:6px;padding:
 /* ============ SOURCE DES DONNÉES ============
    Laisser vide  -> la liste vient du fichier employes.csv de ce dépôt.
    Google Sheets -> coller ici le lien « Publier sur le Web » au format CSV. */
-const SHEET_URL = '';
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ1Q9_bzezLl4EDYpvpMpdDA5286jxbRrmp1Zr39lVlayF_u5B6-xEUMMnIOq4C0J6S7sAI9UUvb3ko/pub?gid=256895654&single=true&output=csv';
 /* ============================================ */
 const ORDER=['Directeur Général','Responsable Administratif & financier','Responsable commercial','Ingénieur Support technique','Chargé d’affaire',"Chargé d'affaire",'Chargé d’affaires',"Chargé d'affaires",'Technico-commercial','Technicien'];
 const B='https://redaaitmaha.github.io/fadesolmail/';
@@ -55,7 +55,8 @@ async function cp(i,b){const el=document.getElementById('s'+i);
  try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([el.innerHTML],{type:'text/html'}),'text/plain':new Blob([el.innerText],{type:'text/plain'})})]);}
  catch(e){const r=document.createRange();r.selectNode(el);const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');s.removeAllRanges();}
  b.textContent='Copiée ✓';b.classList.add('ok');setTimeout(()=>{b.textContent='Copier la signature';b.classList.remove('ok')},2000)}
-fetch((SHEET_URL||'employes.csv')+((SHEET_URL||'employes.csv').includes('?')?'&':'?')+'t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{
- E=parseCSV(t);const rk=x=>{const i=ORDER.indexOf(x.f);return i<0?99:i};E.sort((a,b)=>rk(a)-rk(b)||a.n.localeCompare(b.n));render()})
+const get=u=>fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{const d=parseCSV(t);if(!d.length)throw 0;return d});
+(SHEET_URL?get(SHEET_URL).catch(()=>get('employes.csv')):get('employes.csv')).then(d=>{
+ E=d;const rk=x=>{const i=ORDER.indexOf(x.f);return i<0?99:i};E.sort((a,b)=>rk(a)-rk(b)||a.n.localeCompare(b.n));render()})
  .catch(()=>document.getElementById('list').innerHTML='<p class="msg">Impossible de charger la liste des employés.</p>');
 </script></body></html>
