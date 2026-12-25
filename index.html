@@ -24,6 +24,8 @@ const SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ1Q9_bzezLl4
 /* ============================================ */
 const ORDER=['Directeur Général','Responsable Administratif & financier','Responsable commercial','Ingénieur Support technique','Chargé d’affaire',"Chargé d'affaire",'Chargé d’affaires',"Chargé d'affaires",'Technico-commercial','Technicien'];
 const B='https://redaaitmaha.github.io/fadesolmail/';
+const W='background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);';
+const F="font-family:'Segoe UI',Roboto,Arial,Helvetica,sans-serif;";
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z]/g,'');
 function parseCSV(t){t=t.replace(/^﻿/,'');const d=(t.split('\n')[0].split(';').length>t.split('\n')[0].split(',').length)?';':',';
@@ -35,20 +37,31 @@ function parseCSV(t){t=t.replace(/^﻿/,'');const d=(t.split('\n')[0].split(';')
  return rows.filter(x=>x.join('').trim()).map(x=>{const o={};h.forEach((n,i)=>{if(k[n])o[k[n]]=(x[i]||'').trim()});return o}).filter(o=>o.e)}
 function ph(s){let d=(s||'').replace(/\D/g,'');if(d.startsWith('212'))d='0'+d.slice(3);if(d.length==9)d='0'+d;if(d.length!=10)return null;return[d.match(/../g).join(' '),'tel:+212'+d.slice(1)]}
 const title=s=>s.toLowerCase().replace(/(^|[\s-])\S/g,m=>m.toUpperCase());
-/* Signature = UNE image (gabarit + texte ecrit par code), donc identique dans Outlook, Gmail et sur telephone.
-   sig3/liste.json : empreinte des informations de chaque personne -> son image (aucune donnee en clair). Si la feuille Google change, l'image n'est plus proposee. */
-let IMG={};
-const cle=e=>[title(e.p)+' '+e.n.toUpperCase(),e.f,e.e.toLowerCase(),...[ph(e.g),ph(e.t)].filter(Boolean).map(x=>x[0])].join('|');
-const emp=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(const c of s){const k=c.codePointAt(0);a=Math.imul(a^k,2654435761);b=Math.imul(b^k,1597334677)}return (a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0')};
-const image=e=>IMG[emp(cle(e))]||null;
-function sig(e){const f=image(e);if(!f)return '<p class="msg">Image à régénérer : cette personne est nouvelle ou ses informations ont changé.</p>';
- const tels=[ph(e.g),ph(e.t)].filter(Boolean).map(x=>x[0]).join(' / ');
- const alt=esc([title(e.p)+' '+e.n.toUpperCase(),e.f,'FADESOL Power Solutions',tels,e.e,'www.fadesol.com'].filter(Boolean).join(' - '));
- return `<table cellpadding="0" cellspacing="0" border="0" width="587" style="width:587px;border-collapse:collapse;"><tr><td width="587" style="width:587px;padding:0;"><a href="https://www.fadesol.com" style="text-decoration:none;"><img src="${B}sig3/${f}" width="587" height="295" alt="${alt}" border="0" style="display:block;border:0;width:587px;height:295px;"></a></td></tr></table>`}
+const CW={A:.7,B:.64,C:.62,D:.74,E:.54,F:.53,G:.71,H:.77,I:.32,J:.45,K:.66,L:.51,M:.94,N:.79,O:.8,P:.61,Q:.8,R:.66,S:.56,T:.58,U:.73,V:.68,W:1,X:.67,Y:.62,Z:.58,a:.55,b:.62,c:.47,d:.62,e:.57,f:.39,g:.62,h:.6,i:.28,j:.3,k:.56,l:.28,m:.91,n:.6,o:.61,p:.62,q:.62,r:.4,s:.46,t:.39,u:.6,v:.54,w:.8,x:.55,y:.54,z:.48,' ':.28,"'":.27,'’':.27,'-':.4};
+const fit=(t,max,w,k)=>Math.min(max,Math.floor(20*w/(k*[...t.normalize('NFD').replace(/[̀-ͯ]/g,'')].reduce((n,c)=>n+(CW[c]||.6),0)))/20);
+const T=`font-size:11px;color:#25377A;${F}${W}`,LH=n=>`line-height:${n}px;mso-line-height-rule:exactly;`,I0='font-size:1px;line-height:0.1pt;';
+const lien=(t,h)=>`<a href="${h}" style="color:#25377A;text-decoration:none;"><span style="color:#25377A;text-decoration:none;">${t}</span></a>`;
+/* GABARIT + VRAI TEXTE. Photos = une image, barre = une image, texte en code dans la zone blanche (positions du PDF).
+   La colonne de texte fait 292 px : l'iPhone agrandit les petits textes, ils tiennent sans rien pousser. */
+const PM=(g=0)=>`margin:0.1pt 0 0.1pt ${g}px;padding:0;`,P0='padding:0;',TB='cellpadding="0" cellspacing="0" border="0"';
+const pic=(f,w,h,alt,l)=>{const i=`<img src="${B}sig5/${f}" width="${w}" height="${h}" alt="${alt}" border="0" style="display:block;border:0;width:${w}px;height:${h}px;">`;return `<p style="${PM()}${I0}">${l?`<a href="${l}" style="text-decoration:none;">${i}</a>`:i}</p>`};
+const vide=(h,c,x='')=>`<td ${x}height="${h}" bgcolor="${c}" style="height:${h}px;${P0}background-color:${c};${I0}"></td>`;
+function sig(e){const nm=title(e.p)+' '+e.n.toUpperCase(),name=esc(nm),fn=esc(e.f),m=esc(e.e);const g=ph(e.g),t=ph(e.t);
+ const ns=fit(nm,28.5,225,1),fs=fit(e.f,16.5,215,.97);
+ const SB="font-family:'Segoe UI Semibold','HelveticaNeue-Medium','sans-serif-medium','Segoe UI',Roboto,Arial,sans-serif;";
+ /* nom + poste : un seul paragraphe ; la ligne est plus haute si le nom porte un accent en majuscule (Outlook le couperait) */
+ const maj=x=>/[A-Z][\u0300-\u036f]/.test(x.normalize('NFD')),ln=Math.max(21,Math.ceil(ns*(maj(nm)?1.17:.95))),up=Math.round(Math.min(ln-19.6,maj(e.f)?.8*ln-fs*.95:99)*1.5)/2,haut=Math.round(54.7-.8*ln);
+ const sp=x=>`<span style="color:#25377A;text-decoration:none;">${x}</span>`,tel=n=>sp(n[0].replace(/ /g,'&nbsp;'));
+ const nt=(g?1:0)+(t?1:0),hi=Math.round((4+nt)*16.5+4);
+ /* adresse email longue : police un peu plus petite pour tenir aussi sur iPhone */
+ const es=fit(e.e,11,178,.93),mail=es<11?`<span style="font-size:${es}px;">${lien(m,'mailto:'+m)}</span>`:lien(m,'mailto:'+m);
+ const lignes=[mail];if(g)lignes.push(tel(g));if(t)lignes.push(tel(t));lignes.push(sp('57, Lotissement Banam La gracieuse'),sp('Z.industrielle S.bernoussi-Casablanca'),lien('www.fadesol.com','https://www.fadesol.com'));
+ const bloc=`<table ${TB} width="100%" bgcolor="#ffffff" style="width:100%;border-collapse:collapse;${W}"><tr><td width="51" valign="top" bgcolor="#ffffff" style="width:51px;${P0}${I0}${W}">${pic(`icones-${nt}.png`,51,hi,'')}</td><td valign="top" bgcolor="#ffffff" style="${P0}white-space:nowrap;${T}"><p style="${PM()}font-size:11px;${LH(16.5)}color:#25377A;white-space:nowrap;${F}">${(es<11?lignes.map((x,i)=>i?`<span style="font-size:11px;">${x}</span>`:x):lignes).join('<br>')}</p></td></tr></table>`;
+ return `<table ${TB} width="627" bgcolor="#ffffff" style="width:627px;border-collapse:collapse;${W}${F}"><tr>${vide(haut,'#ffffff','width="292" ')}<td rowspan="3" width="335" valign="bottom" bgcolor="#ffffff" style="width:335px;${P0}${I0}${W}">${pic('photos.jpg',335,249,'20 years, since 2007')}</td></tr><tr><td width="292" valign="top" bgcolor="#ffffff" style="width:292px;${P0}${W}"><p style="${PM(20)}font-size:${ns}px;${LH(ln)}font-weight:700;color:#25377A;white-space:nowrap;${F}"><span style="font-size:${ns}px;color:#25377A;font-weight:700;${F}">${name}</span><br><span style="font-size:${fs}px;color:#007341;font-weight:normal;${SB}position:relative;top:-${up}pt;mso-text-raise:${up}pt;">${fn}</span></p></td></tr><tr><td width="292" valign="bottom" bgcolor="#ffffff" style="width:292px;${P0}${W}">${bloc}</td></tr><tr><td colspan="2" valign="top" bgcolor="#ffffff" style="${P0}${I0}${W}">${pic('barre.jpg',627,46,'FADESOL Power Solutions - Power for life','https://www.fadesol.com')}</td></tr></table>`}
 let E=[];
 function render(){const only=new URLSearchParams(location.search).get('e');
  const L=only?E.filter(e=>e.e.toLowerCase()==only.toLowerCase()):E;
- document.getElementById('list').innerHTML=L.length?L.map((e,i)=>`<section class="card" data-q="${esc((e.p+' '+e.n+' '+e.f).toLowerCase())}"><div class="head"><div><b>${esc(title(e.p)+' '+e.n.toUpperCase())}</b><span>${esc(e.f)}</span></div><div class="btns">${image(e)?`<button onclick="cp(${i},this)">Copier la signature</button>`:''}${only?'<a href="./">Tous</a>':`<a href="?e=${encodeURIComponent(e.e)}" target="_blank">Ouvrir seule</a>`}</div></div><div class="sig" id="s${i}">${sig(e)}</div></section>`).join(''):'<p class="msg">Aucun employé trouvé.</p>';
+ document.getElementById('list').innerHTML=L.length?L.map((e,i)=>`<section class="card" data-q="${esc((e.p+' '+e.n+' '+e.f).toLowerCase())}"><div class="head"><div><b>${esc(title(e.p)+' '+e.n.toUpperCase())}</b><span>${esc(e.f)}</span></div><div class="btns"><button onclick="cp(${i},this)">Copier la signature</button>${only?'<a href="./">Tous</a>':`<a href="?e=${encodeURIComponent(e.e)}" target="_blank">Ouvrir seule</a>`}</div></div><div class="sig" id="s${i}">${sig(e)}</div></section>`).join(''):'<p class="msg">Aucun employé trouvé.</p>';
  window._L=L}
 function f(v){v=v.toLowerCase();document.querySelectorAll('.card').forEach(c=>c.style.display=c.dataset.q.includes(v)?'':'none')}
 async function cp(i,b){const el=document.getElementById('s'+i);
@@ -56,7 +69,7 @@ async function cp(i,b){const el=document.getElementById('s'+i);
  catch(e){const r=document.createRange();r.selectNode(el);const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');s.removeAllRanges();}
  b.textContent='Copiée ✓';b.classList.add('ok');setTimeout(()=>{b.textContent='Copier la signature';b.classList.remove('ok')},2000)}
 const get=u=>fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{const d=parseCSV(t);if(!d.length)throw 0;return d});
-fetch('sig3/liste.json?t='+Date.now()).then(r=>r.json()).then(j=>IMG=j).catch(()=>{}).then(()=>SHEET_URL?get(SHEET_URL).catch(()=>get('employes.csv')):get('employes.csv')).then(d=>{
+(SHEET_URL?get(SHEET_URL).catch(()=>get('employes.csv')):get('employes.csv')).then(d=>{
  E=d;const rk=x=>{const i=ORDER.indexOf(x.f);return i<0?99:i};E.sort((a,b)=>rk(a)-rk(b)||a.n.localeCompare(b.n));render()})
  .catch(()=>document.getElementById('list').innerHTML='<p class="msg">Impossible de charger la liste des employés.</p>');
 </script></body></html>
