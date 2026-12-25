@@ -41,24 +41,27 @@ const CW={A:.7,B:.64,C:.62,D:.74,E:.54,F:.53,G:.71,H:.77,I:.32,J:.45,K:.66,L:.51
 const fit=(t,max,w,k)=>Math.min(max,Math.floor(20*w/(k*[...t.normalize('NFD').replace(/[̀-ͯ]/g,'')].reduce((n,c)=>n+(CW[c]||.6),0)))/20);
 const T=`font-size:11px;color:#25377A;${F}${W}`,LH=n=>`line-height:${n}px;mso-line-height-rule:exactly;`,I0='font-size:1px;line-height:0.1pt;';
 const lien=(t,h)=>`<a href="${h}" style="color:#25377A;text-decoration:none;"><span style="color:#25377A;text-decoration:none;">${t}</span></a>`;
-/* Mesures = PDF Figma 587 x 295. Regles a respecter pour Outlook, Gmail PC et Gmail telephone :
-   - AUCUN padding : Outlook applique le padding d'une cellule a toute la ligne (photos decalees) et sort le tableau de la marge ;
-   - les espaces viennent de la hauteur des lignes et des images ;
-   - marges de paragraphe jamais a zero, sinon Outlook les efface et Gmail mobile ajoute de grands espaces ;
-   - une image par ligne (retrait + icone) : l'icone ne peut pas se decaler du texte ;
-   - complement vert au bout de la barre : elle va jusqu'au bord des photos si le texte s'elargit sur telephone. */
-const PM=(g=0)=>`margin:0.1pt 0 0.1pt ${g}px;padding:0;`;
-const P0='padding:0;';
+/* Mesures = PDF Figma 587 x 295. Regles tirees du vrai code envoye par Outlook :
+   - Gmail iPhone perd la marge du haut de CHAQUE paragraphe et remet 16 px : donc le moins de paragraphes possible,
+     et les memes de chaque cote (tout descend ensemble, rien ne se decale) ;
+   - photos + fin de la barre = une seule image, l'espace au-dessus de la barre ne peut pas changer ;
+   - contacts = un seul bloc de texte et une seule image d'icones ;
+   - aucun padding (Outlook l'applique a toute la ligne), les vides sont des cellules vides ;
+   - images enregistrees en 2x ou 4x exactement, sinon Outlook les reduit de 1 px. */
+const PM=(g=0)=>`margin:0.1pt 0 0.1pt ${g}px;padding:0;`,P0='padding:0;',TB='cellpadding="0" cellspacing="0" border="0"',FIN='#165062';
 const pic=(f,w,h,alt,l)=>{const i=`<img src="${B}sig2/${f}" width="${w}" height="${h}" alt="${alt}" border="0" style="display:block;border:0;width:${w}px;height:${h}px;">`;return `<p style="${PM()}${I0}">${l?`<a href="${l}" style="text-decoration:none;">${i}</a>`:i}</p>`};
-const ligne=(img,h,txt)=>`<tr><td width="51" height="${h}" valign="top" bgcolor="#ffffff" style="width:51px;height:${h}px;${P0}${I0}${W}">${pic(img,51,h,'')}</td><td valign="top" bgcolor="#ffffff" style="${P0}white-space:nowrap;${T}"><p style="${PM()}font-size:11px;${LH(14)}color:#25377A;white-space:nowrap;${F}">${txt}</p></td></tr>`;
+const vide=(h,c,x='')=>`<td ${x}height="${h}" bgcolor="${c}" style="height:${h}px;${P0}background-color:${c};${I0}"></td>`;
 function sig(e){const nm=title(e.p)+' '+e.n.toUpperCase(),name=esc(nm),fn=esc(e.f),m=esc(e.e);const g=ph(e.g),t=ph(e.t);
  const ns=fit(nm,28.5,225,1),fs=fit(e.f,16.5,215,.97);
  const SB="font-family:'Segoe UI Semibold','HelveticaNeue-Medium','sans-serif-medium','Segoe UI',Roboto,Arial,sans-serif;";
- const tx=(txt,s,lh,col,w,ff=F)=>`<p style="${PM(20)}font-size:${s}px;${LH(lh)}font-weight:${w};color:${col};white-space:nowrap;${ff}"><span style="color:${col};font-weight:${w};${ff}">${txt}</span></p>`;
+ /* nom + poste : un seul paragraphe ; la ligne est plus haute si le nom porte un accent en majuscule (Outlook le couperait) */
+ const maj=x=>/[A-Z][\u0300-\u036f]/.test(x.normalize('NFD')),ln=Math.max(21,Math.ceil(ns*(maj(nm)?1.17:.95))),up=Math.round(Math.min(ln-19.6,maj(e.f)?.8*ln-fs*.95:99)*1.5)/2,haut=Math.round(54.7-.8*ln);
  const sp=x=>`<span style="color:#25377A;text-decoration:none;">${x}</span>`,tel=n=>sp(n[0].replace(/ /g,'&nbsp;'));
- const contact=ligne('c-email.png',18,lien(m,'mailto:'+m))+(g?ligne('c-tel.png',18,tel(g)):'')+(t?ligne('c-tel.png',18,tel(t)):'')+ligne('c-lieu.png',28,sp('57, Lotissement Banam La gracieuse')+'<br>'+sp('Z.industrielle S.bernoussi-Casablanca'))+ligne('c-site.png',21,lien('www.fadesol.com','https://www.fadesol.com'));
- const hc=18+(g?18:0)+(t?18:0)+28+21,hn=249-hc-14; /* 14 px de jeu : absorbes par le blanc entre le poste et l'email */
- return `<table cellpadding="0" cellspacing="0" border="0" width="587" bgcolor="#ffffff" style="width:587px;border-collapse:collapse;${W}${F}"><tr><td width="252" height="${hn}" valign="top" bgcolor="#ffffff" style="width:252px;height:${hn}px;${P0}${W}"><p style="${PM()}font-size:1px;${LH(28)}">&nbsp;</p>${tx(name,ns,32,'#25377A',700)}${tx(fn,fs,17,'#007341','normal',SB)}</td><td rowspan="2" width="335" valign="bottom" bgcolor="#ffffff" style="width:335px;${P0}${I0}${W}">${pic('visuel-3.jpg',335,249,'20 years, since 2007')}</td></tr><tr><td width="252" valign="bottom" bgcolor="#ffffff" style="width:252px;${P0}${W}"><table cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="border-collapse:collapse;${W}">${contact}</table></td></tr><tr><td colspan="2" align="left" valign="top" bgcolor="#ffffff" style="${P0}${I0}${W}"><table cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:collapse;"><tr><td width="586" valign="top" bgcolor="#ffffff" style="width:586px;${P0}${I0}${W}">${pic('barre-3.jpg',586,46,'FADESOL Power Solutions - Power for life','https://www.fadesol.com')}</td><td valign="top" bgcolor="#ffffff" style="${P0}${I0}${W}"><table cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:collapse;"><tr><td height="46" bgcolor="#007341" style="height:46px;${P0}background-color:#007341;${I0}"></td></tr></table></td></tr></table></td></tr></table>`}
+ const nt=(g?1:0)+(t?1:0),hi=Math.round((4+nt)*16.5+4);
+ const lignes=[lien(m,'mailto:'+m)];if(g)lignes.push(tel(g));if(t)lignes.push(tel(t));lignes.push(sp('57, Lotissement Banam La gracieuse'),sp('Z.industrielle S.bernoussi-Casablanca'),lien('www.fadesol.com','https://www.fadesol.com'));
+ const bloc=`<table ${TB} width="100%" bgcolor="#ffffff" style="width:100%;border-collapse:collapse;${W}"><tr><td width="51" valign="top" bgcolor="#ffffff" style="width:51px;${P0}${I0}${W}">${pic(`d-icones-${nt}.png`,51,hi,'')}</td><td valign="top" bgcolor="#ffffff" style="${P0}white-space:nowrap;${T}"><p style="${PM()}font-size:11px;${LH(16.5)}color:#25377A;white-space:nowrap;${F}">${lignes.join('<br>')}</p></td></tr></table>`;
+ const barre=`<table ${TB} width="100%" bgcolor="#ffffff" style="width:100%;border-collapse:collapse;${W}"><tr><td width="248" valign="top" bgcolor="#ffffff" style="width:248px;${P0}${I0}${W}">${pic('d-barre.png',248,47,'FADESOL Power Solutions','https://www.fadesol.com')}</td><td valign="top" bgcolor="#ffffff" style="${P0}${I0}${W}"><table ${TB} width="100%" style="width:100%;border-collapse:collapse;"><tr><td bgcolor="#ffffff" style="${P0}${W}"><p style="${PM()}font-family:Arial,sans-serif;font-size:14px;${LH(1)}">&nbsp;</p></td></tr><tr>${vide(46,FIN)}</tr></table></td></tr></table>`;
+ return `<table ${TB} width="587" bgcolor="#ffffff" style="width:587px;border-collapse:collapse;${W}${F}"><tr>${vide(haut,'#ffffff','width="252" ')}<td rowspan="3" width="335" valign="bottom" bgcolor="#ffffff" style="width:335px;${P0}${I0}${W}">${pic('d-visuel.jpg',335,295,'20 years, since 2007 - Power for life')}</td></tr><tr><td width="252" valign="top" bgcolor="#ffffff" style="width:252px;${P0}${W}"><p style="${PM(20)}font-size:${ns}px;${LH(ln)}font-weight:700;color:#25377A;white-space:nowrap;${F}"><span style="font-size:${ns}px;color:#25377A;font-weight:700;${F}">${name}</span><br><span style="font-size:${fs}px;color:#007341;font-weight:normal;${SB}position:relative;top:-${up}pt;mso-text-raise:${up}pt;">${fn}</span></p></td></tr><tr><td width="252" valign="bottom" bgcolor="#ffffff" style="width:252px;${P0}${W}"><table ${TB} width="100%" bgcolor="#ffffff" style="width:100%;border-collapse:collapse;${W}"><tr><td bgcolor="#ffffff" style="${P0}${W}">${bloc}</td></tr><tr><td bgcolor="#ffffff" style="${P0}${W}">${barre}</td></tr></table></td></tr></table>`}
 let E=[];
 function render(){const only=new URLSearchParams(location.search).get('e');
  const L=only?E.filter(e=>e.e.toLowerCase()==only.toLowerCase()):E;
